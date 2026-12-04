@@ -1,0 +1,42 @@
+# 本地多知识库检索与问答 —— 运行依赖
+#
+# 目标：Windows / Linux / macOS 三端 pip 装完即可用，不需要额外系统依赖。
+# 唯一例外是「旧版 .ppt 转换」——它必须借外部转换器（LibreOffice 或 PowerPoint），
+# 这不属于 Python 依赖，见 README 第十二节。
+#
+# 安装：
+#   python -m pip install -r requirements.txt
+# Windows 建议先建虚拟环境：
+#   py -3.12 -m venv .venv && .venv\Scripts\activate
+
+# ---------- 界面 ----------
+streamlit>=1.40,<2
+
+# ---------- 检索与模型 ----------
+qdrant-client>=1.10
+sentence-transformers>=3.0
+transformers>=4.44
+torch>=2.2
+rank-bm25>=0.2.2
+jieba>=0.42
+
+# ---------- 文档解析 ----------
+pymupdf>=1.24            # PDF 渲染 + 文本抽取（三平台预编译 wheel）
+python-docx>=1.1
+pillow>=10.0
+lxml>=5.0
+numpy>=1.26
+pandas>=2.2
+
+# ---------- OCR（默认后端，跨平台）----------
+# rapidocr_onnxruntime 自带 PP-OCR 中英模型，装完即离线可用；
+# onnxruntime / opencv / pyclipper / shapely 会被它自动带上。
+rapidocr-onnxruntime>=1.3,<2
+
+# 可选：装了系统 tesseract 也能当兜底后端（不装不影响默认链路）
+#   Windows: https://github.com/UB-Mannheim/tesseract/wiki
+#   macOS:   brew install tesseract tesseract-lang
+#   Ubuntu:  sudo apt install tesseract-ocr tesseract-ocr-chi-sim
+
+# ---------- 测试 ----------
+pytest>=8.0

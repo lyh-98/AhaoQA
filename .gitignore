@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+storage/
+data/
+.tmp/
+models/
+*.log
+.env
+
+# Streamlit 1.66 检测到 AI 编码代理时自动安装的技能目录（不属于本项目）
+.agents/
+.claude/
+
+# IDE
+.idea/
+*.iml
