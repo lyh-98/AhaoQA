@@ -18,7 +18,7 @@ sentence-transformers>=3.0
 transformers>=4.44
 torch>=2.2
 rank-bm25>=0.2.2
-jieba>=0.42
+jieba>=0.42.1
 
 # ---------- 文档解析 ----------
 pymupdf>=1.24            # PDF 渲染 + 文本抽取（三平台预编译 wheel）
