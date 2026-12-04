@@ -4,11 +4,11 @@
 -r requirements.txt
 
 # 测试
-pytest>=8.0
-pytest-cov>=5.0
+pytest>=9.2.0
+pytest-cov>=7.1.0
 
 # 代码检查
-ruff>=0.6
+ruff>=0.17.6
 
 # 提交前钩子（可选，装完执行 pre-commit install 启用）
-pre-commit>=3.7
+pre-commit>=4.7.0
