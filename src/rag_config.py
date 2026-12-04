@@ -46,6 +46,17 @@ os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 # src/ 的上一级就是项目根目录
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
+# 读取项目根目录的 .env（若存在）。放在这里是因为下方的所有配置项都在本文件里
+# 于导入时一次性读取环境变量，而 .env 必须在它们之前生效。
+# 已存在的真实环境变量优先，不会被 .env 覆盖（override=False 是默认行为）。
+# python-dotenv 缺失时不报错：直接启动也是支持的，只是 .env 不生效。
+try:
+    from dotenv import load_dotenv
+except ModuleNotFoundError:  # pragma: no cover - 仅在用户未装依赖时触发
+    pass
+else:
+    load_dotenv(PROJECT_ROOT / ".env")
+
 DATA_DIR = PROJECT_ROOT / "data"
 MANAGED_DOCUMENT_DIR = DATA_DIR / "managed_documents"   # 上传后的受管文件
 STORAGE_DIR = PROJECT_ROOT / "storage"

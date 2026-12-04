@@ -801,7 +801,7 @@ def main():
         )
 
         # 项目P002：另一个项目
-        doc3 = manager.register_upload(
+        manager.register_upload(
             filename="another_project.pdf",
             content=test_content,
             project_id="P002",

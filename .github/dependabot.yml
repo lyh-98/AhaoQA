@@ -1,0 +1,37 @@
+version: 2
+
+updates:
+  # Python 依赖（requirements.txt / requirements-dev.txt）
+  # 这是一个本地运行的 RAG 应用，模型与解析库的破坏性变更风险较高，
+  # 因此按组分批更新，避免一次几十个 bump 塞满 PR。
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      parsing:
+        patterns: ["pymupdf", "python-docx", "pillow", "lxml"]
+      ml:
+        patterns: ["torch", "transformers", "sentence-transformers", "qdrant-client"]
+      dev:
+        patterns: ["pytest*", "ruff", "pre-commit"]
+    ignore:
+      # 界面框架锁在 1.x，大版本升级需要人工验证页面
+      - dependency-name: "streamlit"
+        update-types: ["version-update:semver-major"]
+      # torch / transformers 大版本变更会连带影响模型加载与显存占用
+      - dependency-name: "torch"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "transformers"
+        update-types: ["version-update:semver-major"]
+
+  # GitHub Actions 版本
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    commit-message:
+      prefix: "chore(ci)"

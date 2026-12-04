@@ -222,7 +222,6 @@ def parse_pdf(
                 blocks = []
                 record.warnings.append(f"原生文本提取失败：{exc}")
 
-            temp_path = Path(path)
             width = max(rect.width, 1.0)
             height = max(rect.height, 1.0)
 

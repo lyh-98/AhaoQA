@@ -1,0 +1,93 @@
+name: Bug 报告
+description: 报告一个可复现的问题
+title: "[Bug] "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。请先花一分钟确认：
+        - 已阅读 [README](https://github.com/lyh-98/AhaoQA#readme) 与 [排查指南](https://github.com/lyh-98/AhaoQA/blob/main/docs/TROUBLESHOOTING.md)
+        - 已搜索过 [已有 issue](https://github.com/lyh-98/AhaoQA/issues)，没有重复
+
+        ⚠️ **不要粘贴真实文档内容、客户名称、合同条款或密钥。** 请用自己编的样例文本复现。
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 现象
+      description: 实际发生了什么？期望是什么？
+      placeholder: 点击「智能问答」后，页面显示……，但我预期……
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 越具体越好，从启动开始写
+      placeholder: |
+        1. ./run.sh
+        2. 建立知识库，上传一份 3 页的 PDF
+        3. 搜索原文输入「质保期」
+        4. 报错……
+    validations:
+      required: true
+
+  - type: textarea
+    id: preflight
+    attributes:
+      label: preflight 输出
+      description: 运行 `.venv/bin/python src/preflight.py` 并粘贴完整输出。这会显示依赖状态和 Qdrant/Ollama 连通性，对定位问题很关键。
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: error
+    attributes:
+      label: 报错原文
+      description: 终端或页面的完整报错信息
+      render: shell
+    validations:
+      required: false
+
+  - type: dropdown
+    id: stage
+    attributes:
+      label: 问题出在哪个环节
+      options:
+        - 启动 / 依赖安装
+        - 上传与解析（文档管理页）
+        - 建立索引
+        - 搜索原文（不涉及模型）
+        - 智能问答（涉及模型生成）
+        - 知识库管理
+        - 不确定
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: 操作系统
+      placeholder: macOS 15.2 (Apple Silicon) / Windows 11 / Ubuntu 24.04
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: 版本信息
+      description: 项目提交号（`git rev-parse --short HEAD`）、Python 版本（`.venv/bin/python -V`）、模型名（`ollama list`）
+      placeholder: "commit a1b2c3d, Python 3.12.7, qwen3:8b"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认
+      options:
+        - label: 我确认内容中不含真实敏感文档、密钥或个人信息
+          required: true

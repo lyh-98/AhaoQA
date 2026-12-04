@@ -1,0 +1,25 @@
+# 统一换行符，避免 macOS / Windows 协作时整文件 diff
+* text=auto eol=lf
+
+# Windows 批处理必须 CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# 二进制文件不做文本转换、不计入语言统计
+*.pdf  binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.onnx binary
+*.pt   binary
+*.bin  binary
+
+# Git 语言统计里把文档和锁文件排除，只看真实代码
+docs/** linguist-documentation
+CHANGELOG.md linguist-documentation
+
+# 这些文件视为本地化文件，不被语言统计干扰
+requirements*.txt linguist-language=Text

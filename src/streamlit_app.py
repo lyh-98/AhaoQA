@@ -5,7 +5,6 @@ os.environ.setdefault('HF_HUB_OFFLINE','1')
 os.environ.setdefault('TRANSFORMERS_OFFLINE','1')
 os.environ.setdefault('TOKENIZERS_PARALLELISM','false')
 from pathlib import Path
-from datetime import datetime
 import streamlit as st
 
 # ---------- 启动自检与自救（必须在导入本项目模块之前）----------

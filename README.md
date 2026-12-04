@@ -2,15 +2,68 @@
 
 **做小做细的四件事：建立知识库、上传资料、搜索原文、根据证据回答。**
 
-适合的工作：跨多份技术手册查条款、找历史项目相似经验、定位合同补充约定、追溯会议纪要、查询**已收录**的政策。以上能力需经过真实文件测试才能承诺准确度。
+[![CI](https://github.com/lyh-98/AhaoQA/actions/workflows/ci.yml/badge.svg)](https://github.com/lyh-98/AhaoQA/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/release/python-3120/)
+[![Local First](https://img.shields.io/badge/inference-100%25%20local-4c1.svg)](#数据与隐私)
+[![Status](https://img.shields.io/badge/status-alpha-orange.svg)](CHANGELOG.md)
 
-不适合的工作：对单个编号用关键词搜索、Excel 大规模统计、实时电价、自动评标、无人审核的安全操作或法律判断。
+一个**完全本地运行**的个人知识库问答工具：文档不出本机，检索用向量 + BM25 混合召回，
+回答必须带可展开的原文引用。
 
-## 运行（Python 3.12）
+> 它不追求"看起来聪明"。它追求的是：你点开 `[E1]` 能真的看到那句原文。
+
+**适合**：跨多份技术手册查条款、找历史项目相似经验、定位合同补充约定、追溯会议纪要、查询**已收录**的政策。
+
+**不适合**：对单个编号用关键词搜索、Excel 大规模统计、实时电价、自动评标、无人审核的安全操作或法律判断。
+这些不是"还没做"，而是**不在设计目标内**。
+
+> ⚠️ 准确度需经你自己用真实文件验证后才能承诺。回答中出现有效 `[E1]` 只代表能定位到本次证据，
+> **不代表结论已被验证**，重要事实请复核原文。
+
+## 目录
+
+- [前置依赖](#前置依赖)
+- [快速开始](#快速开始)
+- [配置](#配置)
+- [第一次使用：5 步](#第一次使用5-步)
+- [支持的文件类型](#支持的文件类型)
+- [项目结构](#项目结构)
+- [开发与测试](#开发与测试)
+- [数据与隐私](#数据与隐私)
+- [已知局限](#已知局限)
+- [更多文档](#更多文档)
+- [贡献](#贡献)
+- [许可](#许可)
+
+## 前置依赖
+
+| 依赖 | 版本 | 说明 |
+| --- | --- | --- |
+| Python | **3.12** | 3.13 部分依赖尚无预编译 wheel |
+| [Qdrant](https://qdrant.tech/) | ≥ 1.10 | 向量库。本项目默认连 `127.0.0.1:7333` |
+| [Ollama](https://ollama.com/) | 最新 | 本地大模型。默认 `qwen3:8b` |
+
+```bash
+# Qdrant（默认端口是 6333，本项目配置连 7333，注意对齐）
+docker run -p 7333:6333 -v $(pwd)/qdrant_storage:/qdrant/storage qdrant/qdrant
+
+# Ollama
+ollama serve
+ollama pull qwen3:8b
+```
+
+Embedding（`BAAI/bge-small-zh-v1.5`）与精排（`BAAI/bge-reranker-base`）模型首次使用时自动下载，
+之后走本地缓存。**Qdrant 和 Ollama 必须预先启动**，应用不会替你拉起来。
+
+## 快速开始
 
 最省事的方式——启动脚本会固定使用项目自己的 `.venv/bin/python`，不依赖当前 shell 的 PATH：
 
 ```bash
+git clone git@github.com:lyh-98/AhaoQA.git
+cd AhaoQA
+
 ./run.sh            # 默认 http://127.0.0.1:8501
 PORT=8600 ./run.sh  # 换端口
 ```
@@ -23,43 +76,42 @@ PORT=8600 ./run.sh  # 换端口
 ```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-python src/preflight.py
+python src/preflight.py     # 打印生效配置 + 检查连通性
 python -m streamlit run src/streamlit_app.py --server.fileWatcherType none --server.address 127.0.0.1 --server.port 8501
 ```
 
-默认 Ollama `qwen3:8b`，Qdrant `http://127.0.0.1:7333`。**这两个服务需要预先启动**，Embedding / Reranker 也应在本地准备。
-
-### 报 `ModuleNotFoundError: No module named 'jieba'` 怎么办
-
-**通常不用管**——`src/streamlit_app.py` 开头会自检，并且会自己修好：
-
-| 情况 | 自动处理 |
-| --- | --- |
-| 当前解释器缺依赖，但项目 `.venv` 齐全 | 用 `.venv/bin/python` 原地重启（同一端口，页面刷新即可） |
-| 依赖齐全，但用 `python src/streamlit_app.py` 直接跑 | 自动改用 `streamlit run` 重启，补上服务器 |
-| `.venv` 也缺依赖 | 页面显示缺哪个包、当前解释器路径、该执行什么命令 |
-
-控制台会打一行 `[启动] …… 改用 …… 重新启动`，说明发生了什么。
-两次重启用环境变量 `AHAOQA_RELAUNCH` 标记，不会循环。
-
-即便如此，仍建议直接用 `./run.sh`，省掉这次重启：
+也可以用 Makefile：
 
 ```bash
-./run.sh            # 默认 http://127.0.0.1:8501
-PORT=8600 ./run.sh  # 换端口
+make install-dev    # 建 .venv 并装运行 + 开发依赖
+make run            # 启动
+make check          # 提交前检查
 ```
 
-判断到底是哪个解释器在跑：
+遇到 `ModuleNotFoundError` 或问答失败，先看 [排查指南](docs/TROUBLESHOOTING.md)。
+
+## 配置
+
+全部参数集中在 `src/rag_config.py`，可用环境变量覆盖，也支持 `.env` 文件：
 
 ```bash
-which -a python3            # 看排在前面的到底是哪个
-.venv/bin/python -c "import jieba; print('venv 里是有的')"
+cp .env.example .env       # 按需修改，已被 .gitignore 忽略
 ```
 
-本机实测过的坑：`/opt/anaconda3/bin/python` 装了 streamlit 但**没有 jieba**，
-而 PATH 里排第一的 `python3` 又是编辑器自带的 3.13。这两条都会导致本错误。
+优先级：**真实环境变量 > `.env` > 代码内默认值**。
+
+常改的三个：
+
+```bash
+QDRANT_URL=http://127.0.0.1:7333
+OLLAMA_MODEL=qwen3:8b
+EMBEDDING_DEVICE=cpu          # 留空自动选 cpu / mps / cuda
+```
+
+完整清单见 [docs/CONFIGURATION.md](docs/CONFIGURATION.md)。
+
+> 改了 `EMBEDDING_MODEL` 或 `CHUNK_SIZE` 后必须重建索引，否则新旧向量口径不一致。
 
 ## 第一次使用：5 步
 
@@ -67,131 +119,114 @@ which -a python3            # 看排在前面的到底是哪个
 2. 「文档管理」上传已授权使用的 PDF、DOCX、PPT/PPTX、图片；OCR 适合扫描文字，非图形理解。
 3. 「搜索原文」用你明确知道存在的短语验证索引和来源。
 4. 「智能问答」对同一材料提问，核对回答及 `[E1]` 等证据。
-5. 用多个文件测试跨文档定位；如果答案跑题，首先回到原文搜索查看证据。
+5. 用多个文件测试跨文档定位；如果答案跑题，**首先回到原文搜索查看证据**。
 
-首页提供工作场景示例；它们只是提问范式，并不意味着没有上传相应资料也能作答。
+> 首页提供工作场景示例；它们只是提问范式，并不意味着没有上传相应资料也能作答。
 
-## 保护数据
+## 支持的文件类型
 
-- ZIP **不包含**个人资料、存储注册表、模型文件或 Qdrant 数据；新版本先在独立目录测试。
-- 当前 `unified_indexer.py` 仍保留历史索引实现，先删旧再写；本版本 `index_service.py` **禁止对已有版本调用覆盖重建**。真正事务式重建仍属后续任务。
-- JSON 文件注册表适合单机单进程，不承诺并发写入安全；真实工作文档需自行备份及脱敏。
-- 本地运行可减少上传第三方推理 API 的风险，不保证绝对安全。
-- `.xlsx/.xls/.csv` 结构化解析未完成，当前**不宣称支持 Excel**。
-- 不能自动获取最新政策；政策有效性取决于资料范围和版本。
+| 格式 | 状态 | 说明 |
+| --- | --- | --- |
+| `.pdf` | ✅ | 文本层抽取 + 扫描件 OCR |
+| `.docx` | ✅ | 无真实页码，按 1800 字模拟分页 |
+| `.pptx` | ✅ | 按幻灯片为页单位 |
+| `.ppt` | ⚠️ | 需系统装有 LibreOffice 或 PowerPoint 做转换 |
+| `.jpg` `.jpeg` `.png` | ✅ | 走 OCR，输出的是文字层而非图像理解 |
+| `.xlsx` `.xls` `.csv` | ❌ | **未实现**。不会只靠改上传白名单假装支持 |
+| `.txt` `.md` | ❌ | 同样未实现（白名单见 `src/page_model.py: SUPPORTED_EXTENSIONS`） |
 
-## 验收
-
-```bash
-python -m compileall -q src
-python -m pytest -q tests
-```
-
-当前环境无法替代你的 Mac 完成真实 Qdrant / Ollama / OCR 端到端测试。**请先使用测试文档验收后再处理重要资料。**
-
-## 技术说明与原有功能
-
-# 阿浩问答平台 · 精简重构版
-
-> **一个面向个人资料的本地知识库：先把原文找对，再根据证据回答。**
-
-这不是新造的 RAG 引擎：保留原项目的 Qdrant、BGE 向量检索、BM25/RRF、Cross-Encoder 和 PDF/DOCX/PPT(X)/图片/OCR 解析模块，**重做的是产品主流程、页面职责和普通问答编排**。
-
-## 1. 目前实现的四个操作
-
-| 页面 | 工作内容 |
-|---|---|
-| 智能问答 | 检索当前知识库中已索引的文档，用一次本地 LLM 调用直接回答，带可展开原文引用 |
-| 搜索原文 | 只查资料，不调用 LLM；用于定位和排查答非所问 |
-| 文档管理 | 批量上传、OCR、建立索引、显示状态、删除文档及向量 |
-| 我的知识库 | 创建、切换、查看知识库 |
-
-其他领域分析、编号核验、政策采集、复杂多阶段 QA **不在此精简版本的用户主流程中**，并非声称这些需求不再重要。
-
-## 2. 启动
-
-前提：Python 3.12、Qdrant、Ollama、Embedding 和 Reranker 模型已在本地准备就绪。
-
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-ollama list
-# 需要有 qwen3:8b 或修改 OLLAMA_MODEL
-python -m streamlit run src/streamlit_app.py --server.fileWatcherType none --server.address 127.0.0.1 --server.port 8501
-```
-
-默认 Qdrant 地址 `http://127.0.0.1:7333`，Collection `power_bid_documents_v2`。可通过 `QDRANT_URL`、`QDRANT_COLLECTION`、`OLLAMA_MODEL` 环境变量覆盖，详见 `src/rag_config.py`。
-
-**不要在已有线上或重要数据上直接试验重建索引**，参见第 5 节。
-
-## 3. 原有个人数据的迁移
-
-本压缩包刻意 **不包含** 原压缩包中的个人文档、知识库记录、问答历史或模型文件，避免传播敏感资料。
-
-如果你想使用原有文档与知识库，先完整备份旧项目，然后在自己的电脑上复制旧项目的：
-
-- `storage/`（知识库与文档注册表）
-- `data/managed_documents/`（实际上传的文件）
-
-这一步必须注意：**旧注册表中的 `file_path` 可能仍指向旧项目的绝对路径**。最稳妥的做法是**将新代码放回原项目根目录、在原位置替换 `src`，并保持原 `storage/`、`data/` 路径不变**；否则需要先迁移路径并校验文件哈希。
-
-Qdrant 原 Collection 仍需保持运行。新项目包没有包含 Qdrant 向量备份。迁移前先备份原项目、注册表、原始文件和 Qdrant 数据。
-
-## 4. 文件支持边界
-
-- 目前保留的解析器支持 `.pdf`、`.docx`、`.ppt`、`.pptx`、`.jpg/.jpeg/.png`。
-- OCR 需要安装对应后端依赖；扫描件或低质量 OCR 的准确性需要人工确认。
-- **Excel/CSV 尚未实现**。不会只通过修改上传白名单假装已经能正确理解表格。
-- 旧格式 `.ppt` 依赖系统上的转换工具；转换器不可用时会明确报错。
-
-## 5. 已知局限 / 后续安全改进
-
-1. **索引重建仍沿用现有 `unified_indexer.index_parsed()` 的先删旧向量、再写新向量机制**。这对重建失败时的数据保留有风险；本版本减少了主动重建入口，但还不是事务式重建。不要在未备份的知识库上做重建/迁移。
-2. 当前知识库/文档注册表采用 JSON 文件，适合单机单进程运行；多人并发与长期数据恢复需要 SQLite 与事务管理。
-3. 回答中出现有效 `[E1]` 仅表示能定位本次证据，不等于回答结论已验证；重要事实请复核原文。
-4. 纯文本问答不具备完整图像语义理解；截图主要通过 OCR 提取文字。
-5. 完全准确的表格/公式和复杂文档全量审查不是当前版本承诺。
-6. 本版本未在你 Mac 的 Qdrant/Ollama 环境下做真实端到端运行验证；首次运行需按第 7 节手工验收。
-
-## 6. 代码目录
+## 项目结构
 
 ```text
 src/
-  streamlit_app.py     # 只有 UI，四个页面
-  qa_service.py        # 一次检索结果 -> 一次模型生成 -> 引用检查
-  ollama_client.py     # 本地 Ollama 轻量接口
-  index_service.py     # 多格式解析和入库协调
-  search_only.py       # 纯检索服务（复用原代码）
-  rag_engine.py        # BGE + Qdrant + BM25/RRF（复用）
-  reranker.py          # CrossEncoder 精排（复用）
-  kb_manager.py        # 知识库管理（复用）
-  document_manager.py  # 文件注册和状态（复用）
-  real_document_indexer.py / unified_indexer.py
-  parsers/             # PDF/Word/PPT/图片解析器（复用）
-  ...                  # 必要解析、配置、OCR 辅助模块
+  streamlit_app.py        # UI：四个页面，不含业务逻辑
+  qa_service.py           # 证据选择 → 组 prompt → 引用校验
+  search_only.py          # 纯检索（不调 LLM），用于排查
+  rag_engine.py           # 向量 + BM25 + RRF 融合
+  reranker.py             # Cross-Encoder 精排
+  index_service.py        # 多格式解析与入库协调
+  unified_indexer.py      # 向量写入 Qdrant
+  document_manager.py     # 文件登记与状态
+  kb_manager.py           # 知识库管理
+  rag_config.py           # 唯一配置入口
+  parsers/                # PDF / DOCX / PPT(X) / 图片解析器
+  text_cleaner.py         # 去页眉页脚、修断行
+  chunker.py              # 分块
+  ocr_engine.py           # OCR 后端适配
+  ollama_client.py        # 本地 Ollama 接口
+  preflight.py            # 依赖与连通性自检
 
-tests/test_qa_service.py  # 新问答服务回归测试
+tests/                    # 单元测试（不需要 Qdrant / Ollama）
+docs/                     # 架构、配置、排查
 ```
 
-这次没有把原 `src` 40 多个文件全部原样带过来，只保留四条主线需要的依赖闭包。
+各模块职责边界与调用链路见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
-## 7. 最小验收
+## 开发与测试
 
 ```bash
-python -m compileall -q src
-python -m pytest -q tests/test_qa_service.py
+make install-dev    # pytest + ruff + pre-commit
+make test           # 跑测试
+make lint           # 静态检查
+make check          # lint + 编译 + 测试（CI 跑的就是这套）
+make cov            # 带覆盖率
 ```
 
-本包准备阶段：语法检查通过、6 个问答服务单元测试通过；由于当前构建环境缺少 Streamlit 和真实 Qdrant/Ollama 服务，**不能视为完整 UI 与实际检索联调通过**。
+测试只依赖标准库和 pytest，**不需要**启动 Qdrant / Ollama，CI 在 Ubuntu / macOS / Windows 三端跑 Python 3.12。
 
-在你的 Mac 上：
-1. 创建知识库，上传一份文字清晰的 PDF。
-2. 进入“搜索原文”，用原文里明确存在的关键词检索，检查文件名/页码和文本是否正确。
-3. 进入“智能问答”，用相同事实问题提问，检查生成的答案是否引用正确证据。
-4. 关闭 Ollama 重试：应显示“已找到证据但模型生成失败”，不能显示“原文不存在”。
-5. 向另一知识库上传另一份文档，确认检索不会串库。
+启用提交前检查（可选）：
 
-## 8. 开源前须知
+```bash
+.venv/bin/pre-commit install
+```
 
-不要上传 `storage/`、`data/managed_documents/`、Qdrant 数据目录、模型权重、用户文件、真实招投标资料、密码或密钥。发布前也要检查 Git 提交历史。
+贡献流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+## 数据与隐私
+
+- 文档、注册表、会话历史全部留在本机：`data/`、`storage/`，以及你的 Qdrant 数据目录。
+- 推理走本地 Ollama，**不调用任何第三方推理 API**。
+- 服务默认只监听 `127.0.0.1`，没有登录与多租户隔离，**不要暴露到公网**。
+- `.gitignore` 已排除 `.venv/`、`data/`、`storage/`、`.env`、模型文件。
+- 上传前请自行确认资料授权与脱敏；JSON 注册表适合单机单进程，重要资料请自行备份。
+
+**仓库里没有**：个人资料、真实招投标文件、Qdrant 向量备份、模型权重。
+
+## 已知局限
+
+1. **索引重建非事务式**：`unified_indexer.index_parsed()` 是先删旧向量再写新向量，
+   中途失败会丢数据。本版本已限制覆盖重建入口，但**不要在未备份的知识库上重建/迁移**。
+2. **注册表是 JSON 文件**：适合单机单进程，不承诺并发写入安全。换 SQLite 属于后续任务。
+3. **引用有效 ≠ 结论正确**：校验只确认 `[E1]` 这类编号存在，不确认该证据支撑该结论。
+4. **无图像语义理解**：截图只走 OCR 提文字。
+5. **不自动获取政策**：政策有效性取决于你上传的资料范围与版本。
+6. **表格与公式**：复杂表格、公式的全量准确解析不在当前承诺内。
+
+更完整的技术背景见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+
+## 更多文档
+
+| 文档 | 内容 |
+| --- | --- |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 全链路、模块边界、设计取舍 |
+| [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | 全部环境变量与默认值 |
+| [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) | 启动、检索、模型常见故障 |
+| [CHANGELOG.md](CHANGELOG.md) | 版本变更与路线图 |
+| [SECURITY.md](SECURITY.md) | 安全边界与漏洞报告方式 |
+
+## 贡献
+
+欢迎提 issue 和 PR。开始之前请读 [CONTRIBUTING.md](CONTRIBUTING.md)，
+参与本项目即表示同意遵守 [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+
+**请不要在 issue / PR 里提交真实文档内容、客户名称或密钥。**
+
+## 许可
+
+[MIT](LICENSE) © 2026 lyh-98
+
+## 致谢
+
+检索与解析部分保留了原项目积累的实现：Qdrant、BGE 向量检索、BM25/RRF 融合、
+Cross-Encoder 精排，以及 PDF/DOCX/PPT(X)/图片/OCR 解析模块。重做的是产品主流程、
+页面职责与问答编排。

@@ -44,7 +44,6 @@ from page_model import (
     ParsedDocument,
     STATUS_FAILED,
     STATUS_PARSING,
-    normalize_text,
     table_to_text,
 )
 

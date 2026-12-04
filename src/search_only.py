@@ -26,7 +26,6 @@ PRD 把“独立文档搜索模式，直接展示命中原文，不必须调用 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from pathlib import Path
 
 from error_taxonomy import (
     COMPONENT_RERANKER,

@@ -17,3 +17,6 @@ models/
 # IDE
 .idea/
 *.iml
+
+# 本地工作区元数据（非项目代码）
+.workbuddy/

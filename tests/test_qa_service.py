@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
-from qa_service import answer_question, select_evidence, make_prompt
+from qa_service import answer_question, select_evidence
 
 def test_qa_happy_path():
     result=answer_question('质保期？',{'ok':True,'hits':[{'text':'质保期两年','document_name':'a.pdf','page_label':'第2页'}]},lambda p:'质保期两年 [E1]')

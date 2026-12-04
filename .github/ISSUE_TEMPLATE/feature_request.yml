@@ -1,0 +1,58 @@
+name: 功能建议
+description: 提出一个改进想法或新功能
+title: "[Feature] "
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提建议前请先看一眼 [README 的「不适合的工作」](https://github.com/lyh-98/AhaoQA#readme) 一节——
+        有些需求是项目**刻意不做**的（比如 Excel 统计、自动评标、实时政策抓取）。
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你遇到的真实问题
+      description: 描述场景，不要一上来就描述方案。"我想让它能 X" 不如 "我在做 Y 的时候卡在 Z"
+      placeholder: 我有 30 份历史会议纪要，想找"上次提到延期的那次"，现在只能一份份翻……
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 你希望怎么解决
+      description: 如果有具体想法可以写，没有也没关系
+    validations:
+      required: false
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 你试过的替代方案
+      description: 现在你是怎么绕过这个问题的？
+    validations:
+      required: false
+
+  - type: dropdown
+    id: scope
+    attributes:
+      label: 这个改动大概涉及哪块
+      options:
+        - 检索质量（召回 / 融合 / 精排）
+        - 文档解析（新格式、OCR）
+        - 问答与引用
+        - 界面与交互
+        - 性能
+        - 部署与工程化
+        - 不确定
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: willing
+    attributes:
+      label: 参与意愿
+      options:
+        - label: 我愿意自己提 PR 实现这个功能
+          required: false
